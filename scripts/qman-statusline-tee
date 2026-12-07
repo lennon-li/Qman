@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Run Qman's bounded passthrough wrapper from a client status-line setting.
+
+This launcher must stay importable by any python3: Qman needs Python 3.11+,
+but a client may resolve ``python3`` to an older system interpreter. It then
+re-executes under a suitable interpreter. If none exists, or Qman cannot be
+imported, it runs the wrapped command directly so the status line still
+renders; only the Qman capture is skipped.
+"""
+import os
+from pathlib import Path
+import shutil
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+MIN_VERSION = (3, 11)
+_REEXEC_GUARD = "QMAN_STATUSLINE_TEE_REEXEC"
+
+
+def _wrapped_command(argv):
+    return argv[argv.index("--") + 1:] if "--" in argv else []
+
+
+def _fail_open(argv):
+    command = _wrapped_command(argv)
+    if not command:
+        return 2
+    try:
+        os.execvp(command[0], command)
+    except OSError:
+        return 127
+
+
+def _candidate_interpreters():
+    yield ROOT / ".venv" / "bin" / "python"
+    for name in ("python3.14", "python3.13", "python3.12", "python3.11"):
+        found = shutil.which(name)
+        if found:
+            yield Path(found)
+
+
+def _reexec(argv):
+    if os.environ.get(_REEXEC_GUARD):
+        return
+    env = dict(os.environ, **{_REEXEC_GUARD: "1"})
+    script = str(Path(__file__).resolve())
+    for interpreter in _candidate_interpreters():
+        if interpreter.is_file() and os.access(str(interpreter), os.X_OK):
+            try:
+                os.execve(str(interpreter), [str(interpreter), script, *argv], env)
+            except OSError:
+                continue
+
+
+def main(argv):
+    if sys.version_info < MIN_VERSION:
+        _reexec(argv)
+        return _fail_open(argv)
+    sys.path.insert(0, str(ROOT / "src"))
+    try:
+        from qman.statusline_tee import main as tee_main
+    except Exception:
+        return _fail_open(argv)
+    return tee_main(argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

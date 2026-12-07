@@ -1,0 +1,27 @@
+version = 1
+
+# Keep only the entries you use. Paths and login here are examples.
+[[profiles]]
+id = "work-codex"
+provider = "codex"
+home = "~/.codex"
+# executable = "/path/to/reviewed/codex"
+# expected_login = "account@example.test"
+
+[[profiles]]
+id = "work-copilot"
+provider = "copilot"
+home = "~/.copilot"
+executable = "~/.local/bin/copilot"
+expected_login = "example-user"
+# sdk = "/path/to/the/matching/copilot-sdk/index.js"
+
+[[profiles]]
+id = "claude-personal"
+provider = "claude"
+home = "~/.claude"
+
+[[profiles]]
+id = "google-personal"
+provider = "agy"
+executable = "~/.local/bin/agy"

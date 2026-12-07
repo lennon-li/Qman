@@ -1,0 +1,25 @@
+#!/bin/sh
+# Optional Qman quota statusline adapter: accepts native JSON ONLY via stdin.
+# The client owner explicitly adds this command to their statusLine setting.
+# Does not start provider processes, inspect settings, or access credentials.
+set -u
+case "${1:-}" in
+    agy|claude) ;;
+    *) printf '%s\n' 'Qman: invalid statusline profile'; exit 0 ;;
+esac
+case "${2:-}" in
+    ''|*[!A-Za-z0-9_.-]*) printf '%s\n' 'Qman: invalid statusline profile'; exit 0 ;;
+esac
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." 2>/dev/null && pwd) || {
+    printf '%s\n' 'Qman: quota unavailable'
+    exit 0
+}
+if [ -x "$root/.venv/bin/python" ]; then
+    python="$root/.venv/bin/python"
+else
+    python=python3
+fi
+db=${QMAN_DB:-"$root/qman.db"}
+PYTHONPATH="$root/src" "$python" -P -m qman.cli --db "$db" capture \
+    --provider "$1" --profile "$2" --statusline 2>/dev/null || :
+exit 0

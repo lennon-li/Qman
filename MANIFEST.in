@@ -1,0 +1,7 @@
+include README.md
+include LICENSE
+recursive-include docs *.md
+recursive-include examples *.py *.toml
+recursive-include scripts *.py
+include scripts/qman-statusline scripts/qman-statusline-tee
+recursive-include tests *.py *.json

@@ -1,0 +1,620 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "qman.consultation.v1",
+  "title": "Qman resource consultation (cached and live)",
+  "description": "Schema major version 1. Revisions only ADD optional fields; no field is removed or renamed within a major version. Unknown extra fields must be ignored. Revision 3 adds optional resource user_reported and cached_exhausted_history blocks, database_consultation.used_for/consulted_for and deadline.overrun_seconds/cleanup_grace_seconds/strict_upper_bound_guaranteed. Revision 2 added consultation_mode, database, units, resource source_kind/identity_assurance/freshness and (for live) resources[] next to the legacy agents[] list.",
+  "type": "object",
+  "required": [
+    "mode",
+    "schema_version",
+    "schema_revision",
+    "consultation_mode",
+    "as_of_utc_epoch",
+    "execution_authorized",
+    "dispatch_enabled",
+    "database_used",
+    "database",
+    "units",
+    "resources"
+  ],
+  "properties": {
+    "mode": {
+      "enum": [
+        "consultation",
+        "live_first"
+      ]
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "schema_revision": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "consultation_mode": {
+      "enum": [
+        "cached",
+        "live"
+      ]
+    },
+    "as_of_utc_epoch": {
+      "type": "number",
+      "minimum": 0
+    },
+    "execution_authorized": {
+      "const": false
+    },
+    "dispatch_enabled": {
+      "const": false
+    },
+    "database_used": {
+      "type": "boolean"
+    },
+    "database": {
+      "$ref": "#/$defs/database"
+    },
+    "units": {
+      "type": "object"
+    },
+    "requested_model": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/resource"
+      }
+    },
+    "agents": {
+      "type": "array",
+      "description": "Live only. Deprecated legacy shape, retained for existing callers."
+    },
+    "deadline": {
+      "type": "object",
+      "description": "Live only: requested/elapsed seconds, overrun_seconds (actual elapsed beyond the deadline), exceeded flag, measured cleanup_grace_seconds and strict_upper_bound_guaranteed (always false: process cleanup follows the deadline).",
+      "properties": {
+        "overrun_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cleanup_grace_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "strict_upper_bound_guaranteed": {
+          "const": false
+        }
+      }
+    },
+    "acquisition": {
+      "type": "object",
+      "description": "Live only: collector counts and partial flag."
+    },
+    "database_consultation": {
+      "type": "object",
+      "description": "Live only: which local DB evidence classes were used / consulted.",
+      "properties": {
+        "used_for": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "consulted_for": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "database": {
+      "type": "object",
+      "required": [
+        "state",
+        "used_for_resources"
+      ],
+      "properties": {
+        "state": {
+          "type": "string"
+        },
+        "used_for_resources": {
+          "type": "boolean"
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "required": [
+        "reason",
+        "category",
+        "retryable",
+        "next_action"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "next_action": {
+          "type": "string"
+        }
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "required": [
+        "state",
+        "observed_at_utc_epoch",
+        "fresh_until_utc_epoch"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "fresh",
+            "stale",
+            "unknown",
+            "future_dated"
+          ]
+        },
+        "observed_at_utc_epoch": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fresh_until_utc_epoch": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "window": {
+      "type": "object",
+      "required": [
+        "bucket_id",
+        "used_percent_observed",
+        "remaining_percent_at_observation",
+        "remaining_percent_current",
+        "quota_status",
+        "evidence_status",
+        "source",
+        "resets_at_utc_epoch",
+        "observed_at_utc_epoch",
+        "observation_fresh"
+      ],
+      "properties": {
+        "bucket_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "used_percent_observed": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "remaining_percent_at_observation": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "remaining_percent_current": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Non-null only for a fresh, identity-checked provider read whose reset has not elapsed."
+        },
+        "quota_status": {
+          "enum": [
+            "available",
+            "low",
+            "exhausted",
+            "unknown"
+          ]
+        },
+        "evidence_status": {
+          "type": "string"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resets_at_utc_epoch": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Provider reset hint, not proof of replenishment."
+        },
+        "observed_at_utc_epoch": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "observation_fresh": {
+          "type": "boolean"
+        },
+        "plan_window_status": {
+          "type": "string"
+        },
+        "plan_allowance_applicable": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "monthly_credit_remaining_percent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "monthly_credit_percent_status": {
+          "type": "string"
+        },
+        "historical": {
+          "const": true,
+          "description": "Present only on a window taken from a cached local ledger; never current capacity."
+        }
+      }
+    },
+    "plan_allowance": {
+      "type": "object",
+      "required": [
+        "kind",
+        "credits_entitlement",
+        "remaining_percent",
+        "percent_status",
+        "owner_reported",
+        "provider_verified",
+        "absolute_balance_known"
+      ],
+      "properties": {
+        "kind": {
+          "const": "monthly_ai_credits"
+        },
+        "credits_entitlement": {
+          "type": "integer"
+        },
+        "remaining_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "percent_status": {
+          "type": "string"
+        },
+        "owner_reported": {
+          "const": true
+        },
+        "provider_verified": {
+          "const": false
+        },
+        "absolute_balance_known": {
+          "const": false
+        }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "required": [
+        "provider",
+        "profile",
+        "quota_state",
+        "quota_reason",
+        "source_kind",
+        "identity_bound",
+        "identity_assurance",
+        "quota_read_current",
+        "windows",
+        "freshness",
+        "model_entitlement",
+        "cost",
+        "collection"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "codex",
+            "copilot",
+            "claude",
+            "agy"
+          ]
+        },
+        "profile": {
+          "type": "string"
+        },
+        "quota_state": {
+          "enum": [
+            "headroom_reported",
+            "exhausted_observed",
+            "permission_denied",
+            "unknown",
+            "client_reported_unverified",
+            "local_observation_unverified",
+            "billing_reports_multiple",
+            "user_billing_reported",
+            "org_billing_reported"
+          ]
+        },
+        "quota_reason": {
+          "type": "string"
+        },
+        "source_kind": {
+          "enum": [
+            "cached_ledger",
+            "live_provider",
+            "local_statusline_ledger",
+            "none"
+          ]
+        },
+        "identity_bound": {
+          "type": "boolean"
+        },
+        "identity_assurance": {
+          "enum": [
+            "bound_persistent",
+            "session_checked",
+            "unverified",
+            "none"
+          ]
+        },
+        "quota_read_current": {
+          "type": "boolean"
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/window"
+          }
+        },
+        "freshness": {
+          "$ref": "#/$defs/freshness"
+        },
+        "model_entitlement": {
+          "const": "unknown"
+        },
+        "cost": {
+          "type": "object"
+        },
+        "collection": {
+          "type": "object"
+        },
+        "failure": {
+          "$ref": "#/$defs/failure"
+        },
+        "plan_allowance": {
+          "$ref": "#/$defs/plan_allowance"
+        },
+        "account_plan_fact": {
+          "type": "object"
+        },
+        "user_reported": {
+          "$ref": "#/$defs/user_reported"
+        },
+        "cached_exhausted_history": {
+          "$ref": "#/$defs/cached_exhausted_history"
+        }
+      }
+    },
+    "user_reported": {
+      "type": "object",
+      "description": "Locally recorded owner statement kept separate from native data. Never provider-verified, has no reset time, never expires, is never cleared or overridden by native evidence, and implies no authorization or account switch.",
+      "required": [
+        "consulted",
+        "state",
+        "record",
+        "comparison",
+        "native_fields_modified",
+        "unexhaustion_inferred",
+        "authorization_inferred"
+      ],
+      "properties": {
+        "consulted": {
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "not_consulted",
+            "none_recorded",
+            "active",
+            "unavailable"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "record": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "status": {
+              "const": "exhausted"
+            },
+            "source": {
+              "const": "user_reported"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "profile": {
+              "type": "string"
+            },
+            "reported_at_utc_epoch": {
+              "type": "number",
+              "minimum": 0
+            },
+            "age_seconds": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 200
+            },
+            "note_is_untrusted_user_text": {
+              "type": "boolean"
+            },
+            "provider_verified": {
+              "const": false
+            },
+            "native_measurement": {
+              "const": false
+            },
+            "reset_at_utc_epoch": {
+              "type": "null"
+            },
+            "reset_known": {
+              "const": false
+            },
+            "expires": {
+              "const": false
+            },
+            "active_until": {
+              "const": "explicitly_cleared"
+            },
+            "warning": {
+              "type": "boolean"
+            }
+          }
+        },
+        "comparison": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "classification": {
+              "enum": [
+                "no_native_evidence",
+                "report_newer_than_native_evidence",
+                "newer_native_evidence_also_exhausted",
+                "conflict_newer_native_evidence_not_exhausted",
+                "newer_native_evidence_inconclusive"
+              ]
+            },
+            "report_overrides_native": {
+              "const": false
+            }
+          }
+        },
+        "native_fields_modified": {
+          "const": false
+        },
+        "unexhaustion_inferred": {
+          "const": false
+        },
+        "authorization_inferred": {
+          "const": false
+        }
+      }
+    },
+    "cached_exhausted_history": {
+      "type": "object",
+      "description": "Prior cached bound-account Codex exhausted latch, shown as historical evidence. Always current:false; never overrides a newer native read.",
+      "required": [
+        "consulted",
+        "state",
+        "source",
+        "database_origin",
+        "current",
+        "historical",
+        "native_fields_modified"
+      ],
+      "properties": {
+        "consulted": {
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "not_consulted",
+            "unavailable",
+            "unbound",
+            "none_recorded",
+            "exhausted_historical"
+          ]
+        },
+        "source": {
+          "const": "local_codex_ledger_latch"
+        },
+        "database_origin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "current": {
+          "const": false
+        },
+        "historical": {
+          "const": true
+        },
+        "reason": {
+          "type": "string"
+        },
+        "windows": {
+          "type": "array"
+        },
+        "comparison": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "classification": {
+              "enum": [
+                "live_read_unavailable_history_only",
+                "confirmed_by_newer_native_read",
+                "conflict_newer_native_read_not_exhausted",
+                "native_read_not_newer_than_cache"
+              ]
+            },
+            "cache_overrides_native": {
+              "const": false
+            }
+          }
+        },
+        "native_fields_modified": {
+          "const": false
+        }
+      }
+    }
+  }
+}

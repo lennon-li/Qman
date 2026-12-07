@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qman"
+version = "0.2.0"
+description = "Local quota, account and cost-reference consultant for agent orchestrators"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+qman = "qman.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+qman = ["data/model-cards.json", "data/consult-schema.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
